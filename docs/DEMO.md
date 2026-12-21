@@ -2,6 +2,10 @@
 
 [▶ 한 문장, 두 가지 판정 · 1분 54초](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4) · [시간대별 대본](demo/demo-narration.txt) · [저장소의 MP4](demo/storyops-demo.mp4)
 
+[StoryOps](https://internalforces.github.io/StoryOps/)에서 상단의 **시연 영상**을 누르면 현재 작업 위에 플레이어가 열립니다. 영상 아래의 **눈 색 검수**, **창문 검수**, **판정 비교**를 눌러 해당 장면부터 볼 수 있습니다. 화면 높이가 낮을 때는 재생 막대로 이동하세요. 닫기 버튼이나 Esc를 누르면 영상이 멈추고 작업 화면으로 돌아옵니다.
+
+[데스크톱 재생 화면](demo/redesign/video-desktop.png) · [모바일 재생 화면](demo/redesign/video-mobile.png)
+
 | 영상 구간 | 확인할 내용 |
 | --- | --- |
 | [00:00](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4) | 한 문장에 걸린 두 설정 찾기 |

@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 export type View = 'overview' | 'content' | 'lore' | 'continuity' | 'evaluation'
 export type EntityKind = 'work' | 'episode' | 'character' | 'lore'
@@ -9,20 +9,23 @@ interface DialogProps {
   onClose: () => void
   children: ReactNode
   wide?: boolean
+  className?: string
+  dismissOnBackdrop?: boolean
   footer?: ReactNode
 }
 
-export function Dialog({ title, onClose, children, wide, footer }: DialogProps) {
+export function Dialog({ title, onClose, children, wide, className, dismissOnBackdrop, footer }: DialogProps) {
   const element = useRef<HTMLDialogElement>(null)
   const heading = useId()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = element.current!
     dialog.showModal()
     return () => dialog.close()
   }, [])
 
   return (
-    <dialog ref={element} className={wide ? 'dialog dialog-wide' : 'dialog'}
+    <dialog ref={element} className={['dialog', wide && 'dialog-wide', className].filter(Boolean).join(' ')}
+      onClick={event => { if (dismissOnBackdrop && event.target === event.currentTarget) onClose() }}
       aria-labelledby={heading} onCancel={event => { event.preventDefault(); onClose() }}>
       <header>
         <h2 id={heading}>{title}</h2>

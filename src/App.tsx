@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, ChartColumnIncreasing, Check, ChevronDown, ClipboardCheck, Database as Storage,
+  BookOpen, ChartColumnIncreasing, Check, ChevronDown, CirclePlay, ClipboardCheck, Database as Storage,
   DatabaseBackup, FileUp, Layers, LoaderCircle, RefreshCcw, Search, ShieldCheck, TriangleAlert, Users, X,
 } from 'lucide-react'
 import { useDatabase } from './hooks/useDatabase'
 import { Dialog, type EntityKind, type View } from './ui'
+import { DemoDialog } from './DemoDialog'
 import { Continuity } from './Continuity'
 import { EntityEditor, Library, LoreBook } from './Library'
 import { Evaluation, Overview } from './Reports'
@@ -38,6 +39,7 @@ function Studio({ workspace }: { workspace: Workspace }) {
   const [page, setPage] = useState(currentPage)
   const [work, setWork] = useState('')
   const [dataOpen, setDataOpen] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
   const [editor, setEditor] = useState<{ kind: EntityKind; id?: string }>()
   const [notice, setNotice] = useState<Notice>()
   const [inspection, setInspection] = useState<{ key: number; episode?: Episode | null }>({ key: 0 })
@@ -106,9 +108,12 @@ function Studio({ workspace }: { workspace: Workspace }) {
             )}
           </nav>
           <div className="workspace-tools">
+            <button className="demo-button" aria-haspopup="dialog" onClick={() => setDemoOpen(true)}>
+              <CirclePlay size={19} />시연 영상
+            </button>
             <span className="storage-state" role="status" title="작품과 검수 기록은 이 브라우저에 저장됩니다">
-              {status === 'error' ? <><TriangleAlert />저장 실패</> : status === 'saving'
-                ? <><LoaderCircle className="spin" />저장 중</> : <><ShieldCheck />로컬 저장</>}
+              {status === 'error' ? <><TriangleAlert /><span>저장 실패</span></> : status === 'saving'
+                ? <><LoaderCircle className="spin" /><span>저장 중</span></> : <><ShieldCheck /><span>로컬 저장</span></>}
             </span>
             <button className="data-button" aria-label="데이터 관리" title="데이터 관리" onClick={openData}>
               <Storage size={21} /><ChevronDown size={16} />
@@ -152,6 +157,7 @@ function Studio({ workspace }: { workspace: Workspace }) {
           onInspect={inspect} onNavigate={view => view === 'continuity' ? inspect(null) : navigate(view)} />}
         {page.id === 'evaluation' && <Evaluation key={workId} database={database} workId={workId} />}
       </main>
+      {demoOpen && <DemoDialog onClose={() => setDemoOpen(false)} />}
       {editor && <EntityEditor editor={editor} database={database} setDatabase={setDatabase}
         workId={workId} onClose={() => setEditor(undefined)} onWork={selectWork} />}
       {dataOpen && <DataDialog workspace={workspace} onClose={() => setDataOpen(false)}
