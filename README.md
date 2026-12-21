@@ -5,9 +5,11 @@
 [![CI](https://github.com/internalforces/StoryOps/actions/workflows/ci.yml/badge.svg)](https://github.com/internalforces/StoryOps/actions/workflows/ci.yml)
 [![GitHub Pages](https://github.com/internalforces/StoryOps/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/internalforces/StoryOps/actions/workflows/deploy-pages.yml)
 
-[**▶ 시연 영상 보기 · 1분 54초**](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4) · [직접 사용하기](https://internalforces.github.io/StoryOps/) · [시연 가이드](docs/DEMO.md) · [화면 설계와 검증](docs/REDESIGN.md) · [평가 결과](docs/EVALUATION.md)
+[**▶ 전체 시연 영상 보기 · 1분 54초**](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4) · [직접 사용하기](https://internalforces.github.io/StoryOps/) · [시연 가이드](docs/DEMO.md) · [화면 설계와 검증](docs/REDESIGN.md) · [평가 결과](docs/EVALUATION.md)
 
-[![시연 영상 재생. 같은 문장의 2번 눈 색은 오류 승인, 3번 창문은 오탐으로 표시된 검사 화면](docs/demo/redesign/decisions.png)](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4)
+[![같은 문장에서 1화와 2화의 근거를 각각 열고, 2번 눈 색은 오류로 승인하고 3번 창문은 오탐으로 처리하는 과정. 선택하면 전체 영상이 열립니다.](docs/demo/review.gif)](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4)
+
+18초 GIF를 누르면 전체 영상이 열립니다. [두 판정을 정지 화면으로 보기](docs/demo/redesign/decisions.png)
 
 ## 한 문장, 두 가지 판정
 
