@@ -1,4 +1,19 @@
-# StoryOps 2분 사용 가이드
+# StoryOps 시연 가이드
+
+[▶ 한 문장, 두 가지 판정 · 1분 54초](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4) · [시간대별 대본](demo/demo-narration.txt) · [저장소의 MP4](demo/storyops-demo.mp4)
+
+| 영상 구간 | 확인할 내용 |
+| --- | --- |
+| [00:00](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4) | 한 문장에 걸린 두 설정 찾기 |
+| [00:12](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=12) | 2번 눈 색과 1화 근거 대조, 오류 승인 |
+| [00:29](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=29) | 3번 창문과 2화 근거 대조, 작가의 의도에 따른 오탐 처리 |
+| [00:51](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=51) | 두 판정 비교, 재검사와 새로고침 후 복원 |
+| [01:04](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=64) | 기억나침반 문장의 과거 시점 확인 |
+| [01:13](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=73) | 윤슬의 정본 눈 색, 충돌 표현과 근거 회차 |
+| [01:20](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=80) | 별도 환경에서 120화·240버전 불러오기와 회차 검색 |
+| [01:37](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=97) | 70개 합성 사례로 두 엔진 비교하기 |
+
+## 직접 따라 하기
 
 [라이브 데모](https://internalforces.github.io/StoryOps/)를 새 브라우저 프로필에서 엽니다. 기본 합성 작품 「황혼의 기록관」만 사용합니다. 파일을 가져오거나 계정을 만들 필요가 없습니다.
 
@@ -7,8 +22,8 @@
 ![번호로 연결한 원고와 검수 결과](demo/redesign/decisions.png)
 
 1. 첫 화면에서 **충돌 4건**과 **문맥 1건**을 확인합니다. 원고 3문단의 **검은 눈**을 누릅니다.
-2. 윤슬의 정본 눈 색을 읽고 [1화 근거 본문](demo/redesign/evidence.png)을 엽니다. 창을 닫고 **오류 승인**을 선택합니다.
-3. 같은 문장의 다음 번호에서 남쪽 탑의 창문에 관한 근거를 확인합니다. **오탐 처리**를 선택해 두 후보의 판정이 다르게 기록되는지 확인합니다.
+2. [1화 근거 본문](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=20)에서 윤슬의 눈이 은빛이라는 표현을 찾습니다. 눈 색을 바꿀 의도가 없었다면 창을 닫고 **오류 승인**을 선택합니다.
+3. 같은 문장의 3번을 눌러 [2화 근거 본문](demo/redesign/evidence.png)을 확인합니다. 남쪽 탑에는 창문이 없습니다. 이번에는 윤슬에게만 보이는 환영을 작가가 의도했다고 가정해 **오탐 처리**합니다. 2번의 오류 승인이 유지되는지 확인합니다.
 4. **문맥** 필터에서 기억나침반의 과거 설정을 읽고 **문맥 확인**을 선택합니다. **전체**로 돌아가 검수 수가 3/5인지 확인합니다. 상단에 **로컬 저장**이 표시된 뒤 새로고침하면 세 판정이 유지됩니다.
 
 모바일에서는 [검사 원고](demo/redesign/mobile.png)와 [검사 결과](demo/redesign/mobile-review.png)를 전환합니다. 원문 번호를 누르면 해당 후보의 판정 근거가 열립니다.
@@ -42,4 +57,6 @@
 
 ## 참고 자료
 
-[화면별 검증 기록](REDESIGN.md)과 [평가 지표의 해석](EVALUATION.md)을 함께 볼 수 있습니다. [이전 시연 영상](demo/storyops-demo.mp4)과 [내레이션](demo/demo-narration.txt)은 개편 전 화면을 기록한 자료입니다.
+공개 합성 원고를 실제 브라우저에서 검사하고 검수한 장면을 사용했습니다. 이해를 돕기 위해 화면을 확대하고 포인터, 밑줄, 한국어 자막을 덧붙였습니다. 내레이션은 로컬에서 Supertonic 3로 합성했습니다. 창문을 환영으로 해석하는 것은 작가의 판단을 보여 주기 위한 시연용 가정입니다.
+
+[화면별 검증 기록](REDESIGN.md)과 [평가 지표의 해석](EVALUATION.md)을 함께 볼 수 있습니다.
