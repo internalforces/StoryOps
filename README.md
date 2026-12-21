@@ -5,21 +5,24 @@
 [![CI](https://github.com/internalforces/StoryOps/actions/workflows/ci.yml/badge.svg)](https://github.com/internalforces/StoryOps/actions/workflows/ci.yml)
 [![GitHub Pages](https://github.com/internalforces/StoryOps/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/internalforces/StoryOps/actions/workflows/deploy-pages.yml)
 
-[**라이브 데모 열기**](https://internalforces.github.io/StoryOps/) · [2분 사용 가이드](docs/DEMO.md) · [화면 설계와 검증](docs/REDESIGN.md) · [평가 결과](docs/EVALUATION.md)
+[**▶ 시연 영상 보기 · 1분 54초**](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4) · [직접 사용하기](https://internalforces.github.io/StoryOps/) · [시연 가이드](docs/DEMO.md) · [화면 설계와 검증](docs/REDESIGN.md) · [평가 결과](docs/EVALUATION.md)
 
-![원고의 강조 표현과 같은 번호의 정본 설정 및 근거 회차가 나란히 표시된 연속성 검사](docs/demo/redesign/continuity.png)
+[![시연 영상 재생. 같은 문장의 2번 눈 색은 오류 승인, 3번 창문은 오탐으로 표시된 검사 화면](docs/demo/redesign/decisions.png)](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4)
 
-## 한 문장에서 두 설정 검수하기
+## 한 문장, 두 가지 판정
 
 > 윤슬은 검은 눈으로 남쪽 탑의 창문을 열었다.
 
-새 브라우저 프로필로 데모를 열면 합성 작품 「황혼의 기록관」의 원고를 자동 검사합니다. 위 문장에는 독립적인 검수 후보가 두 개 있습니다.
+새 브라우저 프로필로 데모를 열면 합성 작품 「황혼의 기록관」을 자동 검사합니다. 같은 문장에서도 눈 색은 작가의 실수이고 창문은 윤슬에게만 보이는 환영이라면, 두 표현을 어떻게 다르게 처리할까요?
 
-1. **검은 눈**을 선택하면 윤슬의 눈 색을 정한 1화로 연결됩니다. 정본 아래의 회차 제목을 눌러 본문을 확인합니다.
-2. **창문을 열었다**에 붙은 번호를 선택하면 남쪽 탑에 창문이 없다는 2화의 설정이 열립니다.
-3. 한 후보는 **오류 승인**, 다른 후보는 **오탐 처리**로 기록해 보세요. 같은 문장을 다시 검사하면 각 판정이 복원됩니다. 회상처럼 해석이 필요한 후보는 **문맥 확인**으로 기록합니다.
+| 영상 구간 | 검수 과정 |
+| --- | --- |
+| [00:12 · 2번 눈 색](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=12) | 1화에서 윤슬의 은빛 눈을 확인하고 **검은 눈**을 오류로 승인합니다. |
+| [00:29 · 3번 창문](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=29) | 2화에서 탑에 창문이 없음을 확인합니다. 영상에서는 환영을 묘사한 것으로 가정해 이 후보만 **오탐 처리**합니다. |
+| [00:51 · 두 판정 확인](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=51) | 두 결과를 나란히 보고, 재검사와 새로고침 후에도 각각의 판정이 유지되는지 확인합니다. |
+| [01:04 · 문맥 확인](https://internalforces.github.io/StoryOps/demo/storyops-demo.mp4#t=64) | 기억나침반에 관한 문장에서 과거를 가리키는 단서를 살펴봅니다. |
 
-[복수 판정 예시](docs/demo/redesign/decisions.png) · [근거 본문](docs/demo/redesign/evidence.png) · [모바일 원고](docs/demo/redesign/mobile.png) · [모바일 검수](docs/demo/redesign/mobile-review.png)
+영상에는 한국어 내레이션과 자막이 있습니다. [시간대별 대본](docs/demo/demo-narration.txt) · [원고와 전체 결과](docs/demo/redesign/continuity.png) · [근거 본문](docs/demo/redesign/evidence.png) · [모바일 원고](docs/demo/redesign/mobile.png) · [모바일 검수](docs/demo/redesign/mobile-review.png)
 
 ## 작업별 바로가기
 
