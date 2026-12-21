@@ -26,8 +26,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Include the narrated walkthrough and review GIF
-        run: install -Dm644 -t dist/demo docs/demo/storyops-demo.mp4 docs/demo/review.gif
+      - name: Include the review GIF
+        run: install -Dm644 docs/demo/review.gif dist/demo/review.gif
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

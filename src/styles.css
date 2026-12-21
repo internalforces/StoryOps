@@ -88,12 +88,12 @@ select { cursor: pointer; }
 .header-row, .wordmark, .workspace-tools, .header-row nav, .header-row nav a, .data-button, .storage-state, .work-switch {
   display: flex; align-items: center;
 }
-.header-row { min-height: 64px; justify-content: space-between; gap: 12px; }
+.header-row { min-height: 64px; justify-content: space-between; gap: 12px; white-space: nowrap; }
 .wordmark { gap: 8px; color: #0b1739; font-weight: 810; font-size: 1.75rem; letter-spacing: -.035em; }
 .wordmark img { width: 41px; height: 34px; }
 .header-row nav { align-self: stretch; justify-content: center; gap: clamp(2px, .6vw, 12px); }
 .header-row nav a {
-  justify-content: center; align-self: stretch; gap: 9px; padding: 0 clamp(10px, 1.45vw, 26px);
+  justify-content: center; align-self: stretch; gap: 9px; padding: 0 clamp(10px, 5vw - 51px, 26px);
   color: var(--ink); font-size: 1.0625rem; font-weight: 640; position: relative;
 }
 .header-row nav a:hover, .header-row nav a[aria-current], .work-switch:hover, .data-button:hover { color: var(--blue); }
@@ -102,6 +102,12 @@ select { cursor: pointer; }
 }
 .header-row nav .mobile-label { display: none; }
 .workspace-tools { gap: 16px; }
+.demo-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 5px 11px; border-radius: 7px;
+  color: var(--blue); background: var(--tint); font-weight: 650;
+}
+.demo-button:is(:hover, :active) { color: var(--blue-hover); background: var(--line); }
 .storage-state { gap: 8px; font-weight: 570; font-size: .9375rem; }
 .storage-state svg { width: 22px; height: 22px; }
 .data-button { gap: 8px; min-height: 44px; }
@@ -139,6 +145,23 @@ select { cursor: pointer; }
 .dialog > header { border-bottom: 1px solid var(--line); padding-right: 14px; }
 .dialog > footer { border-top: 1px solid var(--line); }
 .dialog-content { padding: 24px; overflow-y: auto; overscroll-behavior: contain; }
+.dialog.demo-dialog {
+  width: min(1000px, calc(100% - 24px), max(300px, (100dvh - 158px) * 16 / 9));
+  max-height: calc(100dvh - 16px);
+}
+.demo-dialog > header { padding: 9px 12px 9px 20px; }
+.demo-dialog .dialog-content { padding: 0; }
+.demo-dialog video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ink); }
+.demo-dialog video:focus-visible, .demo-chapters button:focus-visible { outline-offset: -3px; }
+.demo-chapters { display: grid; grid-template-columns: repeat(3, 1fr); }
+.demo-chapters button {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 10px 4px; min-height: 56px; font-weight: 620;
+}
+.demo-chapters button + button { border-left: 1px solid var(--line); }
+.demo-chapters button:is(:hover, :active) { background: var(--tint); }
+.demo-chapters span { color: var(--blue); font-size: .875rem; font-weight: 650; }
+.demo-error { display: grid; justify-items: center; gap: 14px; padding: 40px 16px; }
 .source-label { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--blue); }
 .data-copy { font-size: .9rem; color: var(--muted); margin-top: 10px; }
 .data-error { padding: 12px; margin-top: 15px; }
@@ -153,16 +176,18 @@ select { cursor: pointer; }
   .wordmark { font-size: 1.5rem; }
   .wordmark img { width: 34px; }
   .workspace-tools { gap: 10px; }
+  .demo-button { font-size: .875rem; padding-inline: 9px; }
   .masthead h1 { font-size: 1.875rem; }
   .work-switch { font-size: 1.0625rem; }
 }
-@media (min-width: 860px) and (max-width: 1010px) {
+@media (min-width: 860px) and (max-width: 1060px) {
   .header-row nav a svg { display: none; }
   .header-row nav a { padding-inline: 9px; }
 }
 @media (max-width: 859px) {
   :root { --gut: 18px; }
   .header-row { min-height: 56px; }
+  .demo-button { min-height: 44px; }
   .header-row nav {
     position: fixed; inset: auto 0 0; z-index: 5; background: var(--paper); border-top: 1px solid var(--line);
     padding: 0 4px env(safe-area-inset-bottom); gap: 0;
@@ -181,6 +206,9 @@ select { cursor: pointer; }
 @media (max-width: 590px) {
   :root { --gut: 12px; }
   .header-row, .masthead .wrap { padding: 0 4px; }
+  .header-row { gap: 6px; }
+  .workspace-tools { gap: 8px; }
+  .demo-button { gap: 5px; padding-inline: 8px; }
   .wordmark { font-size: 1.375rem; gap: 6px; }
   .wordmark img { width: 30px; }
   .header-row nav a { font-size: .8125rem; min-height: 60px; }
@@ -188,7 +216,8 @@ select { cursor: pointer; }
   .header-row nav .mobile-label { display: inline; }
   .storage-state { gap: 4px; font-size: .8125rem; }
   .storage-state svg { width: 17px; }
-  .data-button { gap: 3px; }
+  .data-button { justify-content: center; width: 44px; gap: 3px; }
+  .data-button::before { display: none; }
   .masthead { min-height: 92px; background-size: auto 80%; background-position: 87% bottom; position: relative; }
   .masthead::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,#fefefe 25%,rgb(254 254 254 / 90%) 38%,transparent 66%); }
   .masthead .wrap { position: relative; }
@@ -199,7 +228,23 @@ select { cursor: pointer; }
   .dialog > header, .dialog > footer { padding: 10px 14px; }
   .dialog-content { padding: 17px 14px; }
   .dialog h2 { font-size: 1.125rem; }
+  .demo-dialog > header { padding: 5px 7px 5px 15px; }
+  .demo-chapters button { flex-direction: column; gap: 1px; padding-block: 8px; font-size: .875rem; }
+  .demo-chapters span { font-size: .8125rem; }
   .studio { padding-top: 12px; }
+}
+@media (max-width: 389px), (min-width: 860px) and (max-width: 960px) {
+  .storage-state span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+}
+@media (max-width: 349px) {
+  .wordmark { font-size: 1.25rem; gap: 4px; }
+  .wordmark img { width: 26px; }
+  .workspace-tools { gap: 5px; }
+}
+@media (max-height: 480px) {
+  .dialog.demo-dialog { width: min(calc(100% - 24px), max(300px, (100dvh - 76px) * 16 / 9)); }
+  .demo-dialog > header { padding: 3px 8px 3px 14px; }
+  .demo-chapters { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
