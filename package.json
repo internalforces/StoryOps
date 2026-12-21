@@ -14,11 +14,13 @@
     "evaluate": "vitest run src/lib/continuity.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/noto-serif-kr": "5.3.2",
     "@vitejs/plugin-react": "6.0.5",
-    "vite": "8.4.4",
+    "lucide-react": "1.30.0",
+    "pretendard": "1.3.9",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "lucide-react": "1.30.0"
+    "vite": "8.4.4"
   },
   "devDependencies": {
     "@types/node": "26.2.0",

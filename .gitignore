@@ -13,3 +13,8 @@ vite.config.d.ts
 private/
 *.tar.gz
 *.sha256
+
+# Local browser checks and design session state
+output/playwright/
+.impeccable/hook.cache.json
+.impeccable/review/
