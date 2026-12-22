@@ -65,6 +65,7 @@ textarea.manuscript-input {
 .word-count { font-size: .9375rem; color: #394965; }
 .word-count span + span::before { content: ''; display: inline-block; margin: 0 16px; vertical-align: middle; height: .95em; width: 1px; background: #c1cde0; }
 .paper-foot .btn { min-height: 36px; padding: 7px 14px; }
+.paper-actions { display: flex; gap: 8px; margin-left: auto; }
 .scratch-note { font-size: .875rem; color: var(--muted); }
 .rule-link { align-self: start; }
 
@@ -241,6 +242,8 @@ textarea.manuscript-input {
   .word-count { font-size: .8125rem; }
   .word-count span + span::before { margin-inline: 6px; }
   .paper-foot { gap: 6px; }
+  .paper-actions { flex: 1 0 auto; }
+  .paper-actions .btn { flex: 1 0 auto; }
   .paper-foot .btn { font-size: .875rem; padding-inline: 9px; }
   .filters { padding-block: 6px; }
   .filters button { padding-inline: 5px; font-size: .9375rem; }

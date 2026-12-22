@@ -148,7 +148,7 @@ function Studio({ workspace }: { workspace: Workspace }) {
         </div>}
         <div hidden={page.id !== 'continuity'}>
           <Continuity key={JSON.stringify([workId, inspection.key])} database={database} workId={workId}
-            episode={inspection.episode} setDatabase={setDatabase} onNavigate={navigate}
+            episode={inspection.episode} setDatabase={setDatabase} storageStatus={status} onNavigate={navigate}
             onDirty={setDirty} onInspect={inspect} />
         </div>
         {page.id === 'content' && <Library key={workId} {...libraryProps} />}

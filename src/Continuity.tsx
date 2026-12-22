@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   ArrowUpRight, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleHelp,
-  FileText, LoaderCircle, Pencil, ScanLine, Search, SquarePen, Undo2, X,
+  FileText, LoaderCircle, Pencil, Save, ScanLine, Search, SquarePen, Undo2, X,
 } from 'lucide-react'
-import type { Database, Episode, Lore, ReviewState } from './types'
-import { episodeLabel } from './entities'
+import type { Database, Episode, Lore, ReviewState, Work } from './types'
+import type { useDatabase } from './hooks/useDatabase'
+import { episodeLabel, initialEntityForm, saveInspectionDraft } from './entities'
 import { inspectContinuity } from './lib/continuity'
 import { annotate, example, type Finding } from './proof'
 import { Dialog, type View } from './ui'
@@ -13,6 +14,7 @@ import './continuity.css'
 interface Props {
   database: Database
   setDatabase: Dispatch<SetStateAction<Database>>
+  storageStatus: ReturnType<typeof useDatabase>['status']
   workId: string
   episode?: Episode | null
   onNavigate: (view: View) => void
@@ -25,6 +27,7 @@ const filters = [
   { id: 'conflict', label: '충돌' },
   { id: 'context_required', label: '문맥' },
 ] as const
+const exampleEpisode = { number: 4, title: '한낮의 침입자' }
 type Filter = typeof filters[number]['id']
 type Mode = 'edit' | 'running' | 'review'
 
@@ -36,7 +39,8 @@ function findingLabel({ issue, number }: Finding) {
   return `${number}번 ${issue.evidence.subject} · ${issue.evidence.attribute}`
 }
 
-export function Continuity({ database, workId, episode, setDatabase, onNavigate, onDirty, onInspect }: Props) {
+export function Continuity({ database, workId, episode, setDatabase, storageStatus, onNavigate, onDirty, onInspect }: Props) {
+  const work = database.works.find(item => item.id === workId)
   const exampleWork = database.source.kind !== 'private-manifest' &&
     (workId === 'twilight-archive' || workId === 'twilight-archive-scale')
   const initialText = episode === undefined && exampleWork ? example : episode?.content ?? ''
@@ -46,6 +50,9 @@ export function Continuity({ database, workId, episode, setDatabase, onNavigate,
   const [choice, setChoice] = useState<string | null>()
   const [mobileResults, setMobileResults] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [draftOpen, setDraftOpen] = useState(false)
+  const [draft, setDraft] = useState<Episode>()
+  const [draftPending, setDraftPending] = useState(false)
   const [evidence, setEvidence] = useState<Episode>()
   const paper = useRef<HTMLDivElement>(null)
   const resultList = useRef<HTMLDivElement>(null)
@@ -64,8 +71,26 @@ export function Continuity({ database, workId, episode, setDatabase, onNavigate,
   const index = active ? visible.indexOf(active) : -1
   const done = findings.filter(item => status(item.issue.id) !== 'pending').length
   const paragraphs = text.split(/\n+/).filter(line => line.trim()).length
-  const isExample = !episode && exampleWork && text === example
-  const title = isExample ? '제4화. 한낮의 침입자' : episode ? episodeLabel(episode) : '새 원고'
+  const source = draft ?? episode
+  const isExample = !source && exampleWork && text === example
+  const title = isExample ? `제${exampleEpisode.number}화. ${exampleEpisode.title}` : source ? episodeLabel(source) : '새 원고'
+  const changed = text !== (draft?.content ?? initialText)
+
+  function draftMessage() {
+    if (!work) return '저장하려면 작품을 먼저 등록하세요.'
+    if (draftPending) return storageStatus === 'error' ? '초안 저장 실패 · 다시 시도하세요.' : '초안 저장 중…'
+    if (changed) return '저장하지 않은 변경 사항이 있습니다.'
+    if (draft && database.episodes.includes(draft)) return '비공개 초안 저장됨'
+    return reviewed ? '' : '원고는 자동으로 저장되지 않습니다.'
+  }
+
+  useEffect(() => {
+    if (draftPending && storageStatus === 'saved') setDraftPending(false)
+  }, [draftPending, storageStatus])
+
+  useEffect(() => {
+    onDirty(changed || draftPending)
+  }, [changed, draftPending, onDirty])
 
   useEffect(() => {
     if (!running) return
@@ -175,7 +200,7 @@ export function Continuity({ database, workId, episode, setDatabase, onNavigate,
           </div> : <>
             <textarea className="manuscript-input" value={text} ref={editor} aria-label="검사할 원고" spellCheck={false} autoComplete="off"
               placeholder="검사할 원고를 붙여 넣거나 회차를 불러오세요." readOnly={running}
-              onChange={event => { setMode('edit'); setText(event.target.value); onDirty(event.target.value !== initialText) }}
+              onChange={event => { setMode('edit'); setText(event.target.value) }}
               onKeyDown={event => {
                 if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !event.nativeEvent.isComposing) run()
               }} />
@@ -183,11 +208,17 @@ export function Continuity({ database, workId, episode, setDatabase, onNavigate,
           </>}
         </div>
         <footer className="paper-foot">
-          <div className="word-count"><span>{paragraphs.toLocaleString()}문단</span><span>{text.length.toLocaleString()}자</span>
-            <span>설정 {lore.length}개</span>
+          <div>
+            <div className="word-count"><span>{paragraphs.toLocaleString()}문단</span><span>{text.length.toLocaleString()}자</span>
+              <span>설정 {lore.length}개</span>
+            </div>
+            <span className="scratch-note" role="status">{draftMessage()}</span>
           </div>
-          {reviewed ? <button className="btn" onClick={edit}><Pencil size={16} />원고 편집</button> :
-            <span className="scratch-note">검사용 원고는 따로 저장되지 않습니다.</span>}
+          <div className="paper-actions">
+            {reviewed && <button className="btn" onClick={edit}><Pencil size={16} />원고 편집</button>}
+            <button className="btn" aria-haspopup="dialog" disabled={running || !work || !text.trim() || draftPending}
+              onClick={() => setDraftOpen(true)}><Save size={16} />초안으로 저장</button>
+          </div>
         </footer>
       </section>
       <section className="surface results" aria-label="검사 결과" aria-busy={running}>
@@ -230,6 +261,14 @@ export function Continuity({ database, workId, episode, setDatabase, onNavigate,
       </section>
       {picking && <EpisodePicker episodes={database.episodes.filter(item => item.workId === workId)}
         onClose={() => setPicking(false)} onPick={item => { setPicking(false); onInspect(item) }} />}
+      {draftOpen && work && <DraftDialog database={database} work={work} content={text}
+        source={source ?? (isExample ? exampleEpisode : undefined)} onClose={() => setDraftOpen(false)}
+        onSave={(updated, snapshot) => {
+          setDatabase(updated)
+          setDraft(snapshot)
+          setDraftPending(true)
+          setDraftOpen(false)
+        }} />}
       {evidence && <Dialog title={episodeLabel(evidence)} onClose={() => setEvidence(undefined)}>
         <p className="muted">근거 회차 · {evidence.state === 'draft' ? '초안' : '정본'}</p>
         <p className="evidence-synopsis">{evidence.synopsis}</p>
@@ -288,22 +327,60 @@ function IssueRow({ finding, open, toggle, state, decide, episodes, onEvidence }
   </article>
 }
 
+function DraftDialog({ database, work, content, source, onClose, onSave }: {
+  database: Database; work: Work; content: string; source?: Pick<Episode, 'number' | 'title'>
+  onClose: () => void; onSave: (updated: Database, draft: Episode) => void
+}) {
+  const formId = useId()
+  const [form, setForm] = useState(() => ({
+    ...initialEntityForm(database, { kind: 'episode' }, work.id),
+    ...source && { number: String(source.number), title: source.title },
+    content,
+  }))
+  const [error, setError] = useState('')
+  return <Dialog title="초안으로 저장" onClose={onClose}
+    footer={<div className="library-save-actions">
+      <button className="btn" onClick={onClose}>취소</button>
+      <button className="btn primary" form={formId} type="submit"><Check size={17} />저장</button>
+    </div>}>
+    <form id={formId} className="library-editor" autoComplete="off" spellCheck={false} onSubmit={event => {
+      event.preventDefault()
+      const result = saveInspectionDraft(database, form)
+      if ('error' in result) return setError(result.error)
+      onSave(result.database, result.draft)
+    }} onChange={() => setError('')}>
+      <p className="wide muted">저장할 때마다 이 기기의 「{work.title}」에 새 비공개 초안을 추가합니다. 기존 정본과 초안은 그대로 유지됩니다.</p>
+      {error && <p role="alert" className="library-form-error">{error}</p>}
+      <label className="library-field"><span>회차 번호</span>
+        <input type="number" required min={1} step={1} value={form.number}
+          onChange={event => setForm({ ...form, number: event.target.value })} /></label>
+      <label className="library-field"><span>제목</span>
+        <input required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
+    </form>
+  </Dialog>
+}
+
 function EpisodePicker({ episodes, onClose, onPick }: {
   episodes: Episode[]; onClose: () => void; onPick: (episode: Episode | null) => void
 }) {
   const [query, setQuery] = useState('')
-  const matches = episodes.filter(item => [episodeLabel(item), item.synopsis, item.id,
-    item.state === 'draft' ? '초안' : '정본'].join(' ').includes(query.trim()))
-    .sort((a, b) => b.number - a.number)
+  const draftCounts = new Map<number, number>()
+  const matches = episodes.map(item => {
+    if (item.state === 'canon') return { item, label: '정본' }
+    const version = (draftCounts.get(item.number) ?? 0) + 1
+    draftCounts.set(item.number, version)
+    return { item, label: `초안 ${version}` }
+  }).filter(({ item, label }) => [episodeLabel(item), item.synopsis, item.id, label].join(' ').includes(query.trim()))
+    .reverse().sort((a, b) => b.item.number - a.item.number)
   return <Dialog title="회차 불러오기" onClose={onClose}>
     <label className="episode-query"><Search size={18} />
       <input type="search" aria-label="불러올 회차 검색" placeholder="회차 번호, 제목, 개요 또는 상태" value={query}
         onChange={event => setQuery(event.target.value)} /></label>
     <div className="picker-list">
       {!query && <button className="blank-sheet" onClick={() => onPick(null)}><SquarePen size={17} />새 원고 입력</button>}
-      {matches.map(item => <button key={item.id} onClick={() => onPick(item)}>
+      {matches.map(({ item, label }) => <button key={item.id} onClick={() => onPick(item)}>
         <span>{episodeLabel(item)}{!item.content && <small>본문 없음 · 직접 입력</small>}</span>
-        {item.state === 'canon' ? '정본' : '초안'}<ChevronRight size={16} />
+        {label}<ChevronRight size={16} />
       </button>)}
       {!matches.length && <p>{episodes.length ? '검색 결과가 없습니다.' : '등록된 회차가 없습니다.'}</p>}
     </div>
