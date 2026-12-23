@@ -74,11 +74,13 @@ function Studio({ workspace }: { workspace: Workspace }) {
     setDirty(false)
     setInspection(previous => ({ key: previous.key + 1, episode }))
   }
-  const canReplace = () => !dirty || window.confirm('검사 중인 원고에 따로 저장되지 않은 편집 내용이 있습니다. 바꿀까요?')
+  const canReplace = () => !dirty || window.confirm('검사 중인 원고에서 저장하지 않은 변경 사항이 사라집니다. 계속할까요?')
   const selectWork = (id: string) => {
-    if (id === workId || !canReplace()) return
+    if (id === workId) return true
+    if (!canReplace()) return false
     setWork(id)
     replaceInspection()
+    return true
   }
   const inspect = (episode: Episode | null) => {
     if (!canReplace()) return
@@ -148,7 +150,7 @@ function Studio({ workspace }: { workspace: Workspace }) {
         </div>}
         <div hidden={page.id !== 'continuity'}>
           <Continuity key={JSON.stringify([workId, inspection.key])} database={database} workId={workId}
-            episode={inspection.episode} setDatabase={setDatabase} onNavigate={navigate}
+            episode={inspection.episode} setDatabase={setDatabase} storageStatus={status} onNavigate={navigate}
             onDirty={setDirty} onInspect={inspect} />
         </div>
         {page.id === 'content' && <Library key={workId} {...libraryProps} />}

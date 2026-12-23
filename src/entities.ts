@@ -161,6 +161,18 @@ export function saveEntity(database: Database, editor: EditorTarget, form: Entit
   }
 }
 
+export function saveInspectionDraft(database: Database, form: EntityForm): { database: Database; draft: Episode } | { error: string } {
+  if (!database.works.some(work => work.id === form.workId)) return { error: '저장할 작품을 선택해 주세요.' }
+  if (!form.content.trim()) return { error: '저장할 원고를 입력해 주세요.' }
+  const error = validateEntityForm('episode', form)
+  if (error) return { error }
+
+  const draft: EntityForm = { ...form, state: 'draft', visibility: 'private' }
+  const id = generateEntityId(database, 'episode', draft)
+  const updated = saveEntity(database, { kind: 'episode' }, draft, id)
+  return { database: updated, draft: updated.episodes.at(-1)! }
+}
+
 export function deleteEntity(database: Database, editor: EditorTarget): Database {
   if (!editor.id) return database
   switch (editor.kind) {

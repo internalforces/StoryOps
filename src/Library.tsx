@@ -361,7 +361,7 @@ interface EditorProps {
   editor: EditorTarget
   setDatabase: Dispatch<SetStateAction<Database>>
   onClose: () => void
-  onWork: (id: string) => void
+  onWork: (id: string) => boolean
 }
 
 export function EntityEditor({ database, workId, editor, setDatabase, onClose, onWork }: EditorProps) {
@@ -381,9 +381,10 @@ export function EntityEditor({ database, workId, editor, setDatabase, onClose, o
     const validation = validateEntityForm(editor.kind, form)
     if (validation) { setError(validation); return }
     const id = editor.id ?? generateEntityId(database, editor.kind, form)
+    // Inserting the first registered work can change the active work even without an explicit selection.
+    if (editor.kind === 'work' && !onWork(id)) return
     setDatabase(current => saveEntity(current, editor, form, id))
-    if (editor.kind === 'work') onWork(id)
-    else if (form.workId !== workId && (!editor.id || form.workId !== initialWorkId.current)) onWork(form.workId)
+    if (editor.kind !== 'work' && form.workId !== workId && (!editor.id || form.workId !== initialWorkId.current)) onWork(form.workId)
     onClose()
   }
   const remove = () => {
