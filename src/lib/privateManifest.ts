@@ -1,10 +1,7 @@
 import type { Database, DatabaseSource, Episode, EpisodeState, Lore } from '../types'
+import { isRecord, validatedDatabase } from './workspaceSchema'
 
 type JsonRecord = Record<string, unknown>
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function requiredString(record: JsonRecord, key: string): string {
   const value = record[key]
@@ -74,8 +71,6 @@ export function parsePrivateManifest(input: string | unknown): Database {
   const episodeValues = optionalArray(parsed, 'episodes')
   const episodes = episodeValues.map((episode) => episodeFromRecord(episode, workId, importedAt))
   const lore = optionalArray(parsed, 'loreCandidates').map((candidate) => loreFromRecord(candidate, workId))
-  const ids = new Set(episodes.map((episode) => episode.id))
-  if (ids.size !== episodes.length) throw new Error('중복된 회차 ID가 있습니다.')
 
   const source: DatabaseSource = {
     kind: 'private-manifest',
@@ -89,7 +84,7 @@ export function parsePrivateManifest(input: string | unknown): Database {
     integrityWarnings: optionalArray(parsed, 'warnings').length,
   }
 
-  return {
+  return validatedDatabase({
     source,
     works: [{
       id: workId,
@@ -102,5 +97,5 @@ export function parsePrivateManifest(input: string | unknown): Database {
     characters: [],
     lore,
     reviews: {},
-  }
+  })
 }

@@ -428,6 +428,27 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 }
 
+.eval-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.eval-modes .btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding-inline: 8px;
+  flex-wrap: wrap;
+}
+
+.eval-modes .btn[aria-pressed="true"] {
+  color: var(--blue);
+  border-color: currentColor;
+  background: var(--tint);
+  font-weight: 740;
+}
+
 .evaluation-context {
   display: flex;
   gap: 10px;

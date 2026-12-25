@@ -80,6 +80,10 @@ select { cursor: pointer; }
 .icon-btn:not(:disabled):hover { background: var(--tint); color: var(--blue); }
 .surface { min-width: 0; background: var(--paper); border: 1px solid var(--edge); border-radius: var(--radius); }
 .app-loading { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); }
+.load-error { flex-direction: column; text-align: center; padding: 20px; }
+.load-error > svg { color: var(--danger); }
+.load-error h1 { font-size: 1.25rem; }
+.load-error .btn { margin-top: 8px; }
 .spin { animation: turn .9s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
 
@@ -165,7 +169,12 @@ select { cursor: pointer; }
 .source-label { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--blue); }
 .data-copy { font-size: .9rem; color: var(--muted); margin-top: 10px; }
 .data-error { padding: 12px; margin-top: 15px; }
-.data-options { margin: 16px 0; border-bottom: 1px solid var(--line); }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.backup-actions .btn { min-height: 44px; flex: 1 1 auto; }
+.load-error .backup-actions { margin: 0; }
+.load-error .backup-actions .btn { margin: 0; }
+.replace-warning { color: var(--danger); margin-top: 24px; }
+.data-options { margin: 8px 0 16px; border-bottom: 1px solid var(--line); }
 .data-options button { display: flex; gap: 14px; width: 100%; padding: 18px 6px; align-items: start; text-align: left; font-weight: 650; border-top: 1px solid var(--line); }
 .data-options button:hover { background: var(--tint); }
 .data-options small { display: block; margin-top: 4px; color: var(--muted); font-weight: 450; font-size: .875rem; }

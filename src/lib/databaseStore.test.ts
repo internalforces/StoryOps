@@ -66,6 +66,84 @@ describe('versioned local workspace storage', () => {
     expect(() => decodeDatabase({ works: [] })).toThrow('필수 데이터')
   })
 
+  it.each([
+    { works: [null] },
+    { episodes: [{ ...seedDatabase.episodes[0], content: 123 }] },
+    { characters: [seedDatabase.characters[0], seedDatabase.characters[0]] },
+    { lore: [{ ...seedDatabase.lore[0], aliases: [null] }] },
+    { reviews: { 'issue-1': 'invalid' } },
+    { source: { ...seedDatabase.source, processingMs: 'fast' } },
+  ])('rejects malformed nested records on load (%#)', (invalid) => {
+    expect(() => decodeDatabase({ ...seedDatabase, ...invalid })).toThrow()
+  })
+
+  it('only treats successfully read empty stores as a new workspace', async () => {
+    stubIndexedRead(undefined)
+    vi.stubGlobal('localStorage', { getItem: () => null })
+    expect(await loadDatabase()).toBeNull()
+    vi.stubGlobal('indexedDB', { open: () => { throw new Error('temporary') } })
+    await expect(loadDatabase()).rejects.toThrow()
+    stubIndexedRead(undefined)
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('denied') } })
+    await expect(loadDatabase()).rejects.toThrow()
+  })
+
+  it('does not start the demo over a corrupt or unsupported workspace', async () => {
+    stubIndexedRead(undefined)
+    vi.stubGlobal('localStorage', { getItem: () => '{bad json' })
+    await expect(loadDatabase()).rejects.toThrow()
+    vi.stubGlobal('localStorage', { getItem: () => null })
+    for (const record of [null, {}, { ...encodeDatabase(seedDatabase), schemaVersion: 999 }]) {
+      stubIndexedRead(record)
+      await expect(loadDatabase()).rejects.toThrow()
+    }
+  })
+
+  it('protects an unavailable IndexedDB from a newer demo written to localStorage', async () => {
+    vi.stubGlobal('indexedDB', undefined)
+    vi.stubGlobal('localStorage', { getItem: () => null })
+    await expect(loadDatabase()).rejects.toThrow()
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(encodeDatabase(seedDatabase)) })
+    expect(await loadDatabase()).toMatchObject({ database: seedDatabase, storage: 'local', migrate: false })
+  })
+
+  it('releases the IndexedDB connection when a read cannot start', async () => {
+    const close = vi.fn()
+    const request = { result: { transaction() { throw new Error('unavailable') }, close }, onsuccess: () => {} }
+    vi.stubGlobal('indexedDB', { open: () => {
+      queueMicrotask(() => request.onsuccess())
+      return request
+    } })
+    vi.stubGlobal('localStorage', { getItem: () => null })
+    await expect(loadDatabase()).rejects.toThrow()
+    expect(close).toHaveBeenCalledOnce()
+  })
+
+  it('keeps edits in the readable fallback when IndexedDB failed to load', async () => {
+    const fallback = structuredClone(seedDatabase)
+    fallback.works[0].title = '이전에 저장한 작품'
+    let local = JSON.stringify(encodeDatabase(fallback))
+    vi.stubGlobal('localStorage', { getItem: () => local, setItem: (_: string, value: string) => { local = value } })
+    vi.stubGlobal('indexedDB', { open: () => { throw new Error('temporary') } })
+    const loaded = await loadDatabase()
+    expect(loaded?.storage).toBe('local')
+    const edited = structuredClone(loaded!.database)
+    edited.works[0].title = '수정한 작품'
+    await saveDatabase(edited, loaded!.storage)
+    expect(JSON.parse(local).database.works[0].title).toBe('수정한 작품')
+  })
+
+  it('does not replace an unreadable fallback if the IndexedDB write also fails', async () => {
+    stubIndexedRead(encodeDatabase(seedDatabase))
+    let local = 'invalid json'
+    vi.stubGlobal('localStorage', { getItem: () => local, setItem: (_: string, value: string) => { local = value } })
+    const loaded = await loadDatabase()
+    expect(loaded?.storage).toBe('indexed')
+    vi.stubGlobal('indexedDB', { open: () => { throw new Error('quota') } })
+    await expect(saveDatabase(seedDatabase, loaded!.storage)).rejects.toThrow()
+    expect(local).toBe('invalid json')
+  })
+
   it('round-trips through the existing localStorage key when IndexedDB is blocked', async () => {
     const values = new Map<string, string>()
     vi.stubGlobal('indexedDB', {
@@ -78,7 +156,7 @@ describe('versioned local workspace storage', () => {
 
     await saveDatabase(seedDatabase)
     expect(values.has('storyops-database-v1')).toBe(true)
-    expect(await loadDatabase()).toEqual(seedDatabase)
+    expect((await loadDatabase())?.database).toEqual(seedDatabase)
   })
 
   it('restores newer fallback edits after an unsuccessful IndexedDB write', async () => {
@@ -91,7 +169,7 @@ describe('versioned local workspace storage', () => {
     stubIndexedRead(indexed)
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(fallback) })
 
-    expect(await loadDatabase()).toEqual(edited)
+    expect((await loadDatabase())?.database).toEqual(edited)
   })
 
   it('prefers the IndexedDB record when the fallback is older or invalid', async () => {
@@ -104,8 +182,8 @@ describe('versioned local workspace storage', () => {
     const getItem = vi.fn().mockReturnValueOnce(JSON.stringify(fallback)).mockReturnValueOnce('{invalid')
     vi.stubGlobal('localStorage', { getItem })
 
-    expect(await loadDatabase()).toEqual(seedDatabase)
-    expect(await loadDatabase()).toEqual(seedDatabase)
+    expect((await loadDatabase())?.database).toEqual(seedDatabase)
+    expect((await loadDatabase())?.database).toEqual(seedDatabase)
   })
 
   it('reports save failure when both storage options are blocked', async () => {

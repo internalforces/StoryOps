@@ -34,4 +34,10 @@ describe('private manifest adapter', () => {
   it('rejects an unsupported manifest', () => {
     expect(() => parsePrivateManifest({ schemaVersion: 2 })).toThrow('지원하지 않는')
   })
+
+  it('rejects duplicate lore IDs before they can invalidate the entire workspace on reload', () => {
+    expect(() => parsePrivateManifest({
+      ...manifest, loreCandidates: [...manifest.loreCandidates, ...manifest.loreCandidates],
+    })).toThrow('중복')
+  })
 })

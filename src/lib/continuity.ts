@@ -14,6 +14,7 @@ export interface SearchResult {
 }
 
 export type EngineId = 'rule-v1' | 'rule-v2'
+export type EvaluationMode = 'annotated' | 'manuscript'
 
 export interface InspectionOptions {
   engine?: EngineId
@@ -92,7 +93,9 @@ export function inspectContinuity(
   for (const sentence of splitManuscript(text)) {
     const inferred = options.context ?? inferContext(sentence)
     const context = options.context ?? (isNeutralContext(inferred) && carriedContext ? carriedContext : inferred)
-    carriedContext = options.context ? undefined : (isNeutralContext(inferred) ? undefined : inferred)
+    // A change to one fact must not exempt the next sentence from inspection.
+    carriedContext = !options.context && inferred.timeline !== 'transition' && !isNeutralContext(inferred)
+      ? inferred : undefined
     for (const result of searchLore(sentence, lore, 3, options.aliases)) {
       const expandedSentence = canonicalQuery(sentence, result.lore, options.aliases)
       const patterns = [...result.lore.conflictingTerms, ...(result.lore.semanticPatterns ?? [])]
@@ -146,16 +149,31 @@ export function inspectContinuityV1(
   return [...new Map(issues.map((issue) => [issue.id, issue])).values()]
 }
 
-const transitionSignals = [/전\s/, /동안/, /끝난 뒤/, /바뀌기 전/, /바뀌었/]
-const pastSignals = [/회상/, /과거/, /그 시절/, /오래된/, /예전/, /백 년 전/, /옛이야기/, /낡은/, /어린 시절/, /기억 속/]
-const deceptiveSignals = [/일부러/, /속이/, /거짓말/, /감추며/, /숨기려고/, /잘못 안내/, /값을 올리려고/, /추적을 피하려고/, /사기꾼/]
-const uncertainSignals = [/다르게 기억/, /엇갈리/, /말을 바꿘/, /지워져/, /봉인 흔적/, /했다가/, /확신했지만/, /목격자/, /증인마다/]
+const transitionSignals = [
+  /(?:바뀌|변하|시행되|풀리|무너지|개정되|해제되)기\s*전/,
+  /(?:저주|마법|치료|수술)[을를]?\s*받기\s*전/,
+  /(?:공사|수리|치료|치유|수술|의식)(?:[이가]\s*이어지는)?\s*동안/,
+  /(?:공사|수리|치료|치유|수술|의식)[이가]?\s*끝난\s*뒤/,
+  /바뀌었/,
+]
+const pastSignals = [
+  /회상/, /과거/, /그 시절/, /오래된/, /예전/, /옛(?:\s|이야기)/, /낡은/, /어린 시절/, /기억 속/,
+  /(?:\d+|[일이삼사오육칠팔구십백천한두세네몇수]+)\s*(?:년|개월|달|주|일|시간|분|초)\s*전(?=\s|[에의]|$)/,
+]
+const deceptiveSignals = [
+  /일부러/, /속이/, /거짓말/, /감추며/, /숨기려고/, /잘못 안내/, /값을 올리려고/, /추적을 피하려고/, /사기꾼/,
+  /숨기며.*(?:보고|진술|말했|전했|주장)/,
+]
+const uncertainSignals = [
+  /다르게 기억/, /엇갈리/, /말을 바꿨/, /지워져/, /봉인 흔적/, /했다가/, /확신했지만/, /목격자/, /증인마다/,
+  /(?:다고|라고|다\s+했).*다른\s*(?:이|사람|증인|목격자)(?:는|은|가|이).*(?:했다|기억|말했|주장|증언)/,
+]
 
 export function inferContext(sentence: string): EvaluationContext {
-  if (transitionSignals.some((pattern) => pattern.test(sentence))) return { timeline: 'transition', speechType: 'narration', reliability: 'reliable' }
   if (deceptiveSignals.some((pattern) => pattern.test(sentence))) return { timeline: 'current', speechType: 'dialogue', reliability: 'deceptive' }
   if (uncertainSignals.some((pattern) => pattern.test(sentence))) return { timeline: 'unknown', speechType: 'reported_speech', reliability: 'uncertain' }
   if (pastSignals.some((pattern) => pattern.test(sentence))) return { timeline: 'past', speechType: 'narration', reliability: 'reliable' }
+  if (transitionSignals.some((pattern) => pattern.test(sentence))) return { timeline: 'transition', speechType: 'narration', reliability: 'reliable' }
   return { timeline: 'current', speechType: 'narration', reliability: 'reliable' }
 }
 
@@ -216,15 +234,18 @@ export interface CategoryEvaluationResult {
   contextMisses: number
 }
 
-export function runEvaluation(cases: BenchmarkCase[], lore: Lore[], engineId: EngineId = 'rule-v2'): EvaluationResult {
+export function runEvaluation(
+  cases: BenchmarkCase[], lore: Lore[], engineId: EngineId = 'rule-v2', mode: EvaluationMode = 'annotated',
+): EvaluationResult {
   const start = performance.now()
   const rows = cases.map((testCase) => {
+    const hints = mode === 'annotated' ? { context: testCase.context, aliases: testCase.aliases } : undefined
     const issues = engineId === 'rule-v1'
       ? inspectContinuityV1(testCase.sentence, lore)
-      : inspectContinuity(testCase.sentence, lore, {}, { context: testCase.context, aliases: testCase.aliases })
+      : inspectContinuity(testCase.sentence, lore, {}, hints)
     const detected = issues.length > 0
     const predictedOutcome: EvaluationOutcome = issues[0]?.outcome ?? 'consistent'
-    const search = engineId === 'rule-v1' ? searchLoreV1(testCase.sentence, lore) : searchLore(testCase.sentence, lore, 5, testCase.aliases)
+    const search = engineId === 'rule-v1' ? searchLoreV1(testCase.sentence, lore) : searchLore(testCase.sentence, lore, 5, hints?.aliases)
     const rank = testCase.expectedLoreId ? search.findIndex((result) => result.lore.id === testCase.expectedLoreId) + 1 : 0
     return {
       ...testCase,

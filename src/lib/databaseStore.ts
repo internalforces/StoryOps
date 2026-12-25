@@ -1,5 +1,6 @@
 import { seedDatabase } from '../data/seed'
 import type { Database } from '../types'
+import { isRecord, validatedDatabase } from './workspaceSchema'
 
 export const STORAGE_SCHEMA_VERSION = 2
 const DB_NAME = 'storyops-local'
@@ -29,24 +30,59 @@ export function encodeDatabase(database: Database): StorageEnvelope {
   return { schemaVersion: STORAGE_SCHEMA_VERSION, savedAt: new Date().toISOString(), database }
 }
 
+const BACKUP_FORMAT = 'storyops-workspace'
+
+export function serializeBackup(database: Database): string {
+  return JSON.stringify({ format: BACKUP_FORMAT, ...encodeDatabase(validatedDatabase(database)) })
+}
+
+export function parseBackup(contents: string): StorageEnvelope {
+  let file: unknown
+  try {
+    file = JSON.parse(contents)
+  } catch {
+    throw new Error('JSON 파일을 읽을 수 없습니다.')
+  }
+  if (!isRecord(file) || file.format !== BACKUP_FORMAT || file.schemaVersion !== STORAGE_SCHEMA_VERSION) {
+    throw new Error('지원하는 StoryOps 백업 파일을 선택하세요.')
+  }
+  if (typeof file.savedAt !== 'string' || !Number.isFinite(Date.parse(file.savedAt))) {
+    throw new Error('백업 날짜가 올바르지 않습니다.')
+  }
+  // Only local migrations may fill in missing fields. A truncated backup must fail.
+  return { schemaVersion: STORAGE_SCHEMA_VERSION, savedAt: file.savedAt, database: validatedDatabase(file.database) }
+}
+
 export function decodeDatabase(value: unknown): Database {
   if (!value || typeof value !== 'object') throw new Error('저장된 워크스페이스 형식이 올바르지 않습니다.')
   const envelope = value as Partial<StorageEnvelope>
+  if (envelope.schemaVersion !== undefined && envelope.schemaVersion !== 1 && envelope.schemaVersion !== STORAGE_SCHEMA_VERSION) {
+    throw new Error('지원하지 않는 저장 버전입니다.')
+  }
   const candidate = envelope.database ?? value
   if (!isDatabase(candidate)) throw new Error('저장된 워크스페이스에 필수 데이터가 없습니다.')
   const isSyntheticDemo = candidate.source?.kind === 'synthetic'
   const usesExplicitRules = (envelope.schemaVersion ?? 0) >= 2
-  return {
+  return validatedDatabase({
     ...candidate,
     source: candidate.source ?? structuredClone(seedDatabase.source),
     // Empty controls in the original editor were absent until the first keystroke.
+    works: candidate.works.map(item => ({
+      ...item, title: item.title ?? '', genre: item.genre ?? '', logline: item.logline ?? '',
+    })),
+    characters: candidate.characters.map(item => ({
+      ...item, name: item.name ?? '', role: item.role ?? '', description: item.description ?? '',
+    })),
     episodes: candidate.episodes.map(item => ({
-      ...item, title: item.title ?? '', content: item.content ?? '', synopsis: item.synopsis ?? '',
+      ...item, state: item.state ?? 'draft', visibility: item.visibility ?? 'private', updatedAt: item.updatedAt ?? '',
+      title: item.title ?? '', content: item.content ?? '', synopsis: item.synopsis ?? '',
     })),
     lore: candidate.lore.map((item) => {
       const demoDefault = isSyntheticDemo ? seedDatabase.lore.find((seed) => seed.id === item.id) : undefined
       return {
         ...item,
+        category: item.category ?? '규칙',
+        visibility: item.visibility ?? 'private',
         subject: item.subject ?? '',
         attribute: item.attribute ?? '',
         value: item.value ?? '',
@@ -61,7 +97,7 @@ export function decodeDatabase(value: unknown): Database {
           : item.semanticPatterns?.length ? item.semanticPatterns : demoDefault?.semanticPatterns ?? [],
       }
     }),
-  }
+  })
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -83,24 +119,24 @@ function openDatabase(): Promise<IDBDatabase> {
 
 async function readIndexedDatabase(): Promise<unknown> {
   const database = await openDatabase()
-  return new Promise((resolve, reject) => {
+  return new Promise<unknown>((resolve, reject) => {
     const transaction = database.transaction(STORE_NAME, 'readonly')
     const request = transaction.objectStore(STORE_NAME).get(RECORD_KEY)
-    transaction.oncomplete = () => { database.close(); resolve(request.result) }
-    transaction.onabort = () => { database.close(); reject(transaction.error) }
-    transaction.onerror = () => { database.close(); reject(transaction.error ?? request.error) }
-  })
+    transaction.oncomplete = () => resolve(request.result)
+    transaction.onabort = () => reject(transaction.error)
+    transaction.onerror = () => reject(transaction.error ?? request.error)
+  }).finally(() => database.close())
 }
 
 async function writeIndexedDatabase(value: StorageEnvelope): Promise<void> {
   const database = await openDatabase()
-  return new Promise((resolve, reject) => {
+  return new Promise<void>((resolve, reject) => {
     const transaction = database.transaction(STORE_NAME, 'readwrite')
     transaction.objectStore(STORE_NAME).put(value, RECORD_KEY)
-    transaction.oncomplete = () => { database.close(); resolve() }
-    transaction.onabort = () => { database.close(); reject(transaction.error) }
-    transaction.onerror = () => { database.close(); reject(transaction.error) }
-  })
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () => reject(transaction.error)
+    transaction.onerror = () => reject(transaction.error)
+  }).finally(() => database.close())
 }
 
 function savedTime(value: unknown): number {
@@ -109,40 +145,56 @@ function savedTime(value: unknown): number {
   return Number.isFinite(time) ? time : -Infinity
 }
 
-export async function loadDatabase(): Promise<Database | null> {
+export type StorageTarget = 'auto' | 'indexed' | 'local'
+
+interface LoadedWorkspace {
+  database: Database
+  storage: StorageTarget
+  migrate: boolean
+}
+
+export async function loadDatabase(): Promise<LoadedWorkspace | null> {
   let indexedValue: unknown
-  let stored: Database | null = null
+  let indexed: Database | undefined
+  let fallback: Database | undefined
+  let localValue: unknown
+  let indexedFailed = false
+  let localFailed = false
   try {
-    if (typeof indexedDB !== 'undefined') {
-      indexedValue = await readIndexedDatabase()
-      if (indexedValue) stored = decodeDatabase(indexedValue)
-    }
+    indexedValue = await readIndexedDatabase()
+    if (indexedValue !== undefined) indexed = decodeDatabase(indexedValue)
   } catch {
-    // A blocked/private browser can still use the legacy local fallback.
+    indexedFailed = true
   }
   try {
     const legacy = localStorage.getItem(LEGACY_KEY)
-    if (legacy) {
-      const fallback = JSON.parse(legacy)
-      // A failed IndexedDB write may have left its previous record readable.
-      // Recover a newer fallback so edits saved during that failure survive.
-      if (!stored || savedTime(fallback) > savedTime(indexedValue)) return decodeDatabase(fallback)
+    if (legacy !== null) {
+      localValue = JSON.parse(legacy)
+      fallback = decodeDatabase(localValue)
     }
   } catch {
-    // A valid IndexedDB record can still be used if localStorage is blocked.
+    localFailed = true
   }
-  return stored
+
+  // A read failure is not evidence of an empty store. Never write back into
+  // an unreadable store, even if it becomes available later in this session.
+  if (fallback && (!indexed || savedTime(localValue) > savedTime(indexedValue))) {
+    return { database: fallback, storage: indexedFailed ? 'local' : 'auto', migrate: !indexedFailed }
+  }
+  if (indexed) return { database: indexed, storage: localFailed ? 'indexed' : 'auto', migrate: false }
+  if (indexedFailed || localFailed) throw new Error('저장한 작업을 불러오지 못했습니다.')
+  return null
 }
 
-export async function saveDatabase(database: Database): Promise<void> {
+export async function saveDatabase(database: Database, storage: StorageTarget = 'auto'): Promise<void> {
   const envelope = encodeDatabase(database)
-  try {
-    if (typeof indexedDB !== 'undefined') {
+  if (storage !== 'local') {
+    try {
       await writeIndexedDatabase(envelope)
       return
+    } catch (error) {
+      if (storage === 'indexed') throw error
     }
-  } catch {
-    // Preserve edits even if IndexedDB is unavailable.
   }
   localStorage.setItem(LEGACY_KEY, JSON.stringify(envelope))
 }

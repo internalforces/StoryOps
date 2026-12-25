@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useDatabase } from './hooks/useDatabase'
 import { Dialog, type EntityKind, type View } from './ui'
+import { WorkspaceBackup } from './WorkspaceBackup'
 import { DemoDialog } from './DemoDialog'
 import { Continuity } from './Continuity'
 import { EntityEditor, Library, LoreBook } from './Library'
@@ -28,8 +29,18 @@ function currentPage() {
 
 export default function App() {
   const workspace = useDatabase()
+  const [recovering, setRecovering] = useState(false)
   if (workspace.status === 'loading') {
     return <div className="app-loading" role="status"><BookOpen />저장한 작업을 불러오는 중…</div>
+  }
+  if (workspace.status === 'load-error') {
+    return <main className="app-loading load-error">
+      <TriangleAlert size={30} />
+      <h1 role="alert">저장한 작업을 열 수 없습니다</h1>
+      <p>기존 기록을 보호하기 위해 저장을 중지했습니다.<br />브라우저의 저장 권한을 확인한 뒤 다시 불러오세요.</p>
+      <button className="btn primary" disabled={recovering} onClick={workspace.retryLoad}><RefreshCcw size={17} />다시 불러오기</button>
+      <WorkspaceBackup workspace={workspace} busy={recovering} onBusy={setRecovering} />
+    </main>
   }
   return <Studio workspace={workspace} />
 }
@@ -140,6 +151,9 @@ function Studio({ workspace }: { workspace: Workspace }) {
         </div>
       </div>
       <main className="wrap studio">
+        {workspace.storage !== 'auto' && <div className="notice failure" role="alert">
+          <TriangleAlert />일부 저장 기록을 읽지 못해 이전 버전일 수 있습니다. 이번에는 읽을 수 있는 저장소에만 변경을 저장합니다.
+        </div>}
         {status === 'error' && <div className="notice failure" role="alert">
           <TriangleAlert />변경을 저장하지 못했습니다. 브라우저 저장 공간과 권한을 확인하세요.
           <button className="btn" onClick={retry}>다시 시도</button>
@@ -177,27 +191,31 @@ function Studio({ workspace }: { workspace: Workspace }) {
 function DataDialog({ workspace, onClose, onComplete }: {
   workspace: Workspace; onClose: () => void; onComplete: (message: string) => void
 }) {
-  const [busy, setBusy] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [restoring, setRestoring] = useState(false)
+  const busy = importing || restoring
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const confirmReplace = () => window.confirm('현재 브라우저의 작품, 회차, 설정, 검수 기록과 검사 중인 원고를 모두 교체합니다. 계속할까요?')
   const importFile = async (file: File) => {
     if (!confirmReplace()) return
-    setBusy(true)
+    setError('')
+    setImporting(true)
     try {
       const source = workspace.importPrivateManifest(await file.text())
       onComplete(`${source.uniqueEpisodes}개 회차 · ${source.episodeVersions}개 버전 · 설정 후보 ${source.loreCandidates ?? 0}개를 연결했습니다. 원문·파일명·해시는 저장하지 않았습니다.`)
     } catch (err) {
       setError(err instanceof Error ? err.message : '매니페스트 파일을 읽지 못했습니다.')
     } finally {
-      setBusy(false)
+      setImporting(false)
     }
   }
 
   return <Dialog title="데이터 관리" onClose={() => { if (!busy) onClose() }}>
     <p className="source-label"><ShieldCheck size={20} />{workspace.database.source.label}</p>
-    <p className="data-copy">원고와 검수 기록은 이 브라우저에서만 처리합니다. 데이터를 교체하면 현재 작업과 검수 기록이 사라집니다.</p>
-    <input type="file" accept="application/json,.json" ref={input} hidden onChange={event => {
+    <WorkspaceBackup workspace={workspace} busy={busy} onBusy={setRestoring} onComplete={onComplete} />
+    <p className="data-copy replace-warning">아래 작업은 현재 작품과 검수 기록을 모두 교체합니다.</p>
+    <input type="file" aria-label="비공개 매니페스트 선택" accept="application/json,.json" ref={input} hidden onChange={event => {
       const file = event.target.files?.[0]
       event.target.value = ''
       if (file) void importFile(file)
@@ -205,7 +223,7 @@ function DataDialog({ workspace, onClose, onComplete }: {
     {error && <p className="data-error" role="alert">{error} 파일을 확인한 뒤 다시 선택하세요.</p>}
     <div className="data-options">
       <button disabled={busy} onClick={() => input.current?.click()}>
-        <FileUp /><span>{busy ? '파일을 읽고 있습니다…' : '비공개 매니페스트 가져오기'}
+        <FileUp /><span>{importing ? '파일을 읽고 있습니다…' : '비공개 매니페스트 가져오기'}
           <small>JSON에서 작품·회차 정보와 참고 문서 제목을 포함한 설정 후보를 가져옵니다. 원문은 제외합니다.</small>
         </span>
       </button>

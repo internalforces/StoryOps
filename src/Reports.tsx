@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { episodeTitle } from './entities'
 import { benchmarkCases, failureModeLabels } from './data/evaluation'
-import { runEvaluation, type EvaluationResult } from './lib/continuity'
+import { runEvaluation, type EvaluationMode, type EvaluationResult } from './lib/continuity'
 import type { Database, Episode, EvaluationFailureMode, EvaluationOutcome } from './types'
 import type { View } from './ui'
 import './reports.css'
@@ -47,7 +47,7 @@ export function Overview({ database, workId, onNavigate, onInspect, onData }: Ov
   const recent = [...episodes].sort((left, right) =>
     (right.updatedAt ?? '').localeCompare(left.updatedAt ?? '') || right.number - left.number).slice(0, 5)
   const legacy = useMemo(() => runEvaluation(benchmarkCases, lore, 'rule-v1'), [lore])
-  const result = useMemo(() => runEvaluation(benchmarkCases, lore, 'rule-v2'), [lore])
+  const result = useMemo(() => runEvaluation(benchmarkCases, lore, 'rule-v2', 'manuscript'), [lore])
   const source = database.source
 
   return (
@@ -144,7 +144,7 @@ export function Overview({ database, workId, onNavigate, onInspect, onData }: Ov
             <ArrowRight size={19} aria-hidden="true" />
             <div><span>rule-v2</span><strong>{result.passed}<small> / {result.total}</small></strong></div>
           </div>
-          <p className="report-caption">선택 작품의 설정으로 실행한 공개 합성 회귀셋 통과 건수</p>
+          <p className="report-caption">원고 검사 조건 · 선택한 작품의 설정으로 통과한 합성 사례 수</p>
         </section>
       </aside>
 
@@ -238,8 +238,11 @@ function PassBar({ result, version }: { result: EvaluationResult; version: 'v1' 
   </div>
 }
 
+const modeLabels = { manuscript: '원고 검사', annotated: '문맥 제공' } as const
+
 export function Evaluation({ database, workId }: ReportProps) {
   const [runId, setRunId] = useState(0)
+  const [mode, setMode] = useState<EvaluationMode>('manuscript')
   const [filter, setFilter] = useState<'all' | EvaluationFailureMode>('all')
   const [failuresOnly, setFailuresOnly] = useState(false)
   const casesHeading = useRef<HTMLHeadingElement>(null)
@@ -249,11 +252,13 @@ export function Evaluation({ database, workId }: ReportProps) {
   )
   const evaluation = useMemo(() => {
     const legacy = runEvaluation(benchmarkCases, lore, 'rule-v1')
-    const result = runEvaluation(benchmarkCases, lore, 'rule-v2')
-    return { legacy, result }
+    const manuscript = runEvaluation(benchmarkCases, lore, 'rule-v2', 'manuscript')
+    const annotated = runEvaluation(benchmarkCases, lore, 'rule-v2', 'annotated')
+    return { legacy, manuscript, annotated }
   // Re-run both engines on demand, even when the settings did not change.
   }, [lore, runId])
-  const { legacy, result } = evaluation
+  const { legacy } = evaluation
+  const result = evaluation[mode]
   const work = database.works.find((item) => item.id === workId)
   const expectedLoreIds = new Set(benchmarkCases.flatMap((testCase) => testCase.expectedLoreId ?? []))
   const missingLoreCount = [...expectedLoreIds].filter((id) => !lore.some((item) => item.id === id)).length
@@ -275,16 +280,26 @@ export function Evaluation({ database, workId }: ReportProps) {
             <RefreshCcw size={17} aria-hidden="true" /> 평가 다시 실행
           </button>
         </header>
+        <div className="eval-modes" role="group" aria-label="rule-v2 평가 조건">
+          {(['manuscript', 'annotated'] as const).map(input =>
+            <button key={input} className="btn" aria-pressed={mode === input} onClick={() => setMode(input)}>
+              {modeLabels[input]} <span>{evaluation[input].passed}/{evaluation[input].total}</span>
+            </button>
+          )}
+        </div>
         <div className="evaluation-context">
           <Info size={18} aria-hidden="true" />
           <div>
             <strong>{work?.title ?? '전체 작품'} · 설정 {count(lore.length)}개 사용</strong>
-            <p>두 버전에 동일한 합성 문장과 설정을 입력한 결과입니다. 알려진 실패 유형의 회귀 검증이며 실제 작품의 일반화 정확도를 의미하지 않습니다.</p>
+            <p aria-live="polite">{mode === 'manuscript'
+              ? '검사창처럼 문장에서 문맥을 추론하고 작품에 등록한 별칭만 사용합니다.'
+              : 'rule-v2에 사례별 시점, 발화 유형, 기억 신뢰도와 별칭을 추가로 제공합니다.'}</p>
+            <p>합성 사례의 결과로 실제 작품의 정확도를 추정할 수 없습니다.</p>
             {missingLoreCount > 0 && <p className="evaluation-warning" role="status">이 작품에는 평가셋이 참조하는 설정 {missingLoreCount}개가 없습니다. 결과 해석에 주의하세요.</p>}
           </div>
         </div>
         <div className="eval-overall-pass" aria-live="polite">
-          <h3>전체 통과 결과</h3>
+          <h3>전체 통과 결과 · {modeLabels[mode]}</h3>
           <PassBar result={legacy} version="v1" />
           <PassBar result={result} version="v2" />
           {runId > 0 && <p className="report-caption">평가 재실행 완료 · {runId}회</p>}
@@ -340,7 +355,7 @@ export function Evaluation({ database, workId }: ReportProps) {
         <header className="report-section-head">
           <div>
             <h2 ref={casesHeading} id="case-title" tabIndex={-1}>문장별 결과 <span className="case-count">{visibleRows.length}건</span></h2>
-            <p className="report-caption">각 사례의 기대 판정과 두 엔진의 실제 예측을 대조합니다.</p>
+            <p className="report-caption">{modeLabels[mode]} 조건에서 기대 판정과 두 엔진의 예측을 대조합니다.</p>
           </div>
           <div className="eval-case-controls">
             <label className="failures-filter"><input type="checkbox" checked={failuresOnly} onChange={(event) => setFailuresOnly(event.target.checked)} /> v2 불일치만</label>
